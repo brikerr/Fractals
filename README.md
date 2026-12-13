@@ -34,6 +34,10 @@ The fragment shader implements the Inigo Quilez cosine color palette technique, 
 - **Coordinate axes** — Crosshair overlay showing position in the complex plane.
 - **3D height map** — A Three.js height-mapped mesh in the corner showing the fractal's escape-time topology as a 3D surface. Rotatable with mouse drag.
 
+### Without WebGL
+
+If the browser has no WebGL (or the GPU drops the context mid-session), the page no longer dies: the same fractal maths and colouring run on the CPU into a 2D canvas, drawn coarse-first and sharpened over a few frames. The 3D height-map inset hides itself in that case. Everything else (presets, orbits, Julia preview, tour, sound) keeps working.
+
 ### Color Palettes
 
 Five dark-mode palettes, each applying coordinated colors to the fractal shader, UI elements, and 3D visualization:
