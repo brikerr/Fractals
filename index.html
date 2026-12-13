@@ -60,7 +60,7 @@
   }
   .stat .k {
     font-size: 9px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase;
-    color: var(--text-muted); text-shadow: var(--shadow);
+    color: var(--text-secondary); text-shadow: var(--shadow);
   }
   .stat .v { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-shadow: var(--shadow); }
   .stat.c-primary .v { color: var(--primary); }
@@ -91,7 +91,7 @@
   .gbtn {
     display: inline-flex; align-items: center; justify-content: center;
     height: 100%; padding: 0 14px; border: none;
-    background: transparent; color: var(--text-muted);
+    background: transparent; color: var(--text-secondary);
     font-family: var(--font-body); font-size: 12px; font-weight: 600;
     cursor: pointer; transition: all 180ms var(--ease);
     position: relative; -webkit-tap-highlight-color: transparent;
@@ -118,10 +118,10 @@
   .chip .material-symbols-outlined { font-size: 14px; }
   .chip.temp { color: var(--tertiary); }
   .chip.temp.on { border-color: var(--tertiary); }
-  .chip.temp:not(.on) { color: var(--text-muted); }
+  .chip.temp:not(.on) { color: var(--text-secondary); }
   .chip.overlay { color: var(--secondary); }
   .chip.overlay.on { border-color: var(--secondary); }
-  .chip.overlay:not(.on) { color: var(--text-muted); }
+  .chip.overlay:not(.on) { color: var(--text-secondary); }
 
   .legend {
     display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -130,7 +130,7 @@
   .legend-item {
     display: flex; align-items: center; gap: 4px;
     font-family: var(--font-body); font-size: 9px; font-weight: 600;
-    color: var(--text-muted); cursor: default; padding: 2px 6px;
+    color: var(--text-secondary); cursor: default; padding: 2px 6px;
     transition: all 180ms var(--ease); text-shadow: var(--shadow);
   }
   .legend-item:hover { color: var(--text-secondary); }
@@ -145,7 +145,7 @@
     display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 6px; border: none; background: transparent;
     font-family: var(--font-body); font-size: 9px; font-weight: 600;
-    color: var(--text-muted); cursor: pointer; transition: all 180ms var(--ease);
+    color: var(--text-secondary); cursor: pointer; transition: all 180ms var(--ease);
     text-shadow: var(--shadow);
   }
   .cap-btn:hover { color: var(--text-secondary); }
@@ -156,7 +156,7 @@
   .tour-btn-fixed {
     position: fixed; top: 14px; left: 14px; z-index: 50;
     width: 32px; height: 32px; border: none; border-radius: 0;
-    background: transparent; color: var(--text-muted); cursor: pointer;
+    background: transparent; color: var(--text-secondary); cursor: pointer;
     display: grid; place-items: center;
     transition: color var(--dur) var(--ease);
     filter: drop-shadow(0 1px 4px rgba(0,0,0,0.7));
@@ -190,7 +190,7 @@
   }
   .info-blurb p {
     font-family: var(--font-body); font-size: 10px; font-weight: 500;
-    line-height: 1.55; color: var(--text-muted);
+    line-height: 1.55; color: var(--text-secondary);
     text-shadow: var(--shadow);
   }
 
@@ -203,7 +203,7 @@
   #juliaInsetCanvas { width: 100%; height: 100%; display: block; }
   .julia-label {
     position: absolute; bottom: 2px; left: 4px;
-    font-family: var(--font-body); font-size: 8px; color: var(--text-muted);
+    font-family: var(--font-body); font-size: 8px; color: var(--text-secondary);
     text-shadow: var(--shadow);
   }
 
@@ -220,7 +220,7 @@
     position: absolute; bottom: 4px; left: 0; right: 0;
     display: flex; align-items: center; justify-content: center; gap: 4px;
     font-family: var(--font-body); font-size: 8px; font-weight: 500;
-    color: var(--text-muted); opacity: 0; letter-spacing: 0.3px;
+    color: var(--text-secondary); opacity: 0; letter-spacing: 0.3px;
     text-shadow: var(--shadow);
     animation: hintFade 6s ease-in-out 1.5s both; pointer-events: none;
   }
@@ -265,7 +265,7 @@
   body.tour-active .tour-controls { opacity: 1; pointer-events: auto; }
   .tour-ctrl-btn {
     width: 30px; height: 30px; border: none; border-radius: 0;
-    background: transparent; color: var(--text-muted); cursor: pointer;
+    background: transparent; color: var(--text-secondary); cursor: pointer;
     display: grid; place-items: center; transition: color 180ms;
     filter: drop-shadow(0 1px 4px rgba(0,0,0,0.7));
   }
@@ -296,10 +296,10 @@
   .tour-char.revealed { opacity: 1; filter: blur(0); }
 
   /* ---- Designer credit ---- */
-  .credit { font-family: var(--font-body); font-size: 10px; font-weight: 500; letter-spacing: 0.4px; color: var(--text-muted); text-decoration: none; text-shadow: var(--shadow); margin-top: 2px; }
+  .credit { font-family: var(--font-body); font-size: 10px; font-weight: 500; letter-spacing: 0.4px; color: var(--text-secondary); text-decoration: none; text-shadow: var(--shadow); margin-top: 2px; }
   .credit:hover, .site-footer a:hover { color: var(--text); }
   .site-footer { position: fixed; bottom: 16px; right: 20px; z-index: 15; opacity: 0; animation: rise 800ms ease-in-out 500ms both; }
-  .site-footer a { font-family: var(--font-body); font-size: 9px; font-weight: 600; color: var(--text-muted); text-decoration: none; text-shadow: var(--shadow); }
+  .site-footer a { font-family: var(--font-body); font-size: 9px; font-weight: 600; color: var(--text-secondary); text-decoration: none; text-shadow: var(--shadow); }
   body.tour-active .site-footer { opacity: 0 !important; pointer-events: none; }
 
   /* ---- Responsive ---- */
@@ -636,6 +636,28 @@ document.getElementById('legendBar').addEventListener('click', function(e) {
     el.classList.toggle('dimmed', state.highlightedLayer && el.dataset.legend !== state.highlightedLayer);
   });
 });
+
+// ============================================================
+// VIEW LIMITS: keep zoom and centre finite and in range
+// ============================================================
+var ZOOM_MIN = 0.1, ZOOM_MAX = 1e13;
+function clampZoom(z) { return isFinite(z) && z > 0 ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) : 0.5; }
+function sanitizeView() {
+  var before = state.zoom + ',' + state.centerX + ',' + state.centerY;
+  state.zoom = clampZoom(state.zoom);
+  var lim = 3;
+  if (!isFinite(state.centerX) || Math.abs(state.centerX) > lim) state.centerX = Math.max(-lim, Math.min(lim, isFinite(state.centerX) ? state.centerX : -0.5));
+  if (!isFinite(state.centerY) || Math.abs(state.centerY) > lim) state.centerY = Math.max(-lim, Math.min(lim, isFinite(state.centerY) ? state.centerY : 0));
+  if (!isFinite(state.maxIter) || state.maxIter < 16) state.maxIter = 256;
+  if (state.maxIter > 2048) state.maxIter = 2048;
+  var changed = before !== state.zoom + ',' + state.centerX + ',' + state.centerY;
+  if (!isFinite(state.animZoom) || state.animZoom <= 0) state.animZoom = state.zoom;
+  if (!isFinite(state.animCenterX)) state.animCenterX = state.centerX;
+  if (!isFinite(state.animCenterY)) state.animCenterY = state.centerY;
+  if (!isFinite(state.animIter)) state.animIter = state.maxIter;
+  if (changed && typeof updateStats === 'function') updateStats();
+}
+sanitizeView();
 
 // ============================================================
 // STATS UPDATE
@@ -1005,8 +1027,13 @@ glCanvas.addEventListener('wheel', function(e) {
   var rect = glCanvas.getBoundingClientRect();
   var mx = e.clientX - rect.left, my = e.clientY - rect.top;
   var pt = screenToComplex(mx, my);
-  var factor = e.deltaY > 0 ? 0.8 : 1.25;
-  state.zoom *= factor;
+  // Proportional to the wheel distance, so a trackpad's stream of small
+  // deltas zooms smoothly instead of 0.8x per event (which ran away to 0).
+  var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+  var factor = Math.exp(-Math.max(-120, Math.min(120, dy)) * (e.ctrlKey ? 0.01 : 0.002));
+  var z0 = state.zoom;
+  state.zoom = clampZoom(state.zoom * factor);
+  factor = state.zoom / z0;
   state.centerX = pt.re + (state.centerX - pt.re) / factor;
   state.centerY = pt.im + (state.centerY - pt.im) / factor;
   if (state.zoom > 1000) state.maxIter = Math.max(state.maxIter, 512);
@@ -1076,7 +1103,7 @@ glCanvas.addEventListener('touchmove', function(e) {
     state.centerY = touchState.cy + (t[0].clientY - touchState.y) / minDim / state.animZoom;
   } else if (touchState.mode === 'pinch' && t.length === 2) {
     var m = touchMid(t, rect);
-    state.zoom = touchState.zoom * touchDist(t) / touchState.d;
+    state.zoom = clampZoom(touchState.zoom * touchDist(t) / touchState.d);
     // keep the pinched point under the fingers
     var ux = (m.x - rect.width * 0.5) / minDim, uy = -(m.y - rect.height * 0.5) / minDim;
     state.centerX = touchState.anchor.re - ux / state.zoom;
@@ -1096,7 +1123,7 @@ glCanvas.addEventListener('dblclick', function(e) {
   var rect = glCanvas.getBoundingClientRect();
   var pt = screenToComplex(e.clientX - rect.left, e.clientY - rect.top);
   state.centerX = pt.re; state.centerY = pt.im;
-  state.zoom *= 3;
+  state.zoom = clampZoom(state.zoom * 3);
   if (state.zoom > 1000) state.maxIter = Math.max(state.maxIter, 512);
   state.needsRender = true;
   updateStats();
@@ -1394,6 +1421,7 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 
 function tick() {
   requestAnimationFrame(tick);
+  sanitizeView();
   var speed = 0.08;
   var prevZoom = state.animZoom;
   state.animZoom = lerp(state.animZoom, state.zoom, speed);
