@@ -231,7 +231,11 @@
       var zz = Math.pow(10, zoomLog), k = ease(seg(t, 0.56, 0.60));
       v = { cx: O.cx + (SEA[0] - O.cx) * k, cy: O.cy + (SEA[1] - O.cy) * k, s: O.s / zz };
     }
-    if (t >= 0.56) dark = t < 0.72 ? cl(zoomLog / 2.2, 0, 1) : 1;
+    // Paper holds as long as it can: the dive only turns dark once it is deep
+    // (past ~16x), lifts back to paper on the way up, and the last stretch of
+    // the spine drops steeply into the lab's black.
+    if (t >= 0.56 && t < 0.77) dark = cl((zoomLog - 1.2) / 2.4, 0, 1);
+    if (t > 0.955) dark = Math.max(dark, ease(seg(t, 0.955, 1)));
     // julia split, then the spine
     var narrow = W < 700;
     var js = ease(seg(t, 0.77, 0.80)) * (1 - ease(seg(t, 0.90, 0.93)));
