@@ -32,8 +32,8 @@
     'uniform float dpr;',
     'uniform float alpha;',
     'vec3 PAPER = vec3(0.953, 0.941, 0.910);',
-    'vec3 DUSK  = vec3(0.227, 0.204, 0.384);',
-    'vec3 DEEP  = vec3(0.047, 0.051, 0.094);',
+    'vec3 DUSK  = vec3(0.180, 0.118, 0.329);',
+    'vec3 DEEP  = vec3(0.0);',
     'vec3 INK   = vec3(0.106, 0.118, 0.180);',
     'vec3 bgOf(float d){ return d < 0.5 ? mix(PAPER, DUSK, d*2.0) : mix(DUSK, DEEP, (d-0.5)*2.0); }',
     'vec3 ramp(float u){',
@@ -44,6 +44,9 @@
     '  if (u < 3.0) return mix(c, d, u-2.0);',
     '  return mix(d, e, u-3.0);',
     '}',
+    'uniform float glowMax;',
+    // the lab's Electric palette: the story ends in its colour world
+    'vec3 glow(float a){ float t = sqrt(max(a + 2.0, 0.0) / glowMax) * 2.5; return clamp(vec3(0.05,0.0,0.10) + vec3(0.50,0.30,0.55) * cos(6.28318 * (t + vec3(0.25,0.10,0.35))), 0.0, 1.0); }',
     'float hash(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233)) + seed) * 43758.5453); }',
     'float vnoise(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.0-2.0*f);',
     '  float a = fract(sin(dot(i, vec2(127.1,311.7)))*43758.5), b = fract(sin(dot(i+vec2(1,0), vec2(127.1,311.7)))*43758.5);',
@@ -93,6 +96,11 @@
     '  vec3 tint = mix(bg, col, 0.06 + 0.16 * u * u);',
     '  vec3 outc = mix(tint, strokeCol, clamp(stroke, 0.0, 1.0) * 0.85);',
     '  outc = mix(outc, mix(line, col, 0.25), cl);',
+    // deep in the dive escape counts run into the hundreds; map this view's range onto
+    // the overview's first ~60 passes so the colour stays the lab's violet glow
+    '  float ga = 1.0 + u * 24.0;',
+    '  vec3 lit = glow(ga) + PAPER * clamp(stroke, 0.0, 1.0) * 0.16 * u;',
+    '  outc = mix(outc, lit, dark * dark);',
     '  gl_FragColor = vec4(outc, alpha);',
     '}'
   ].join('\n');
@@ -116,7 +124,7 @@
     var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var a = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    ['res', 'ctr', 'scl', 'maxIt', 'dark', 'vlo', 'vhi', 'seed', 'dpr', 'alpha'].forEach(function (k) { U[k] = gl.getUniformLocation(prog, k); });
+    ['res', 'ctr', 'scl', 'maxIt', 'dark', 'vlo', 'vhi', 'seed', 'dpr', 'alpha', 'glowMax'].forEach(function (k) { U[k] = gl.getUniformLocation(prog, k); });
     ok = true;
   }
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; ok = false; canvas.style.opacity = 0; });
@@ -139,6 +147,7 @@
     gl.uniform1f(U.seed, o.seed || 0);
     gl.uniform1f(U.dpr, dpr);
     gl.uniform1f(U.alpha, 1);
+    gl.uniform1f(U.glowMax, 256.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     canvas.style.opacity = o.alpha == null ? 1 : o.alpha;
     return true;

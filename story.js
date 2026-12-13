@@ -22,7 +22,7 @@
   };
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var W = 0, H = 0, DPR = 1;
-  var PAPER = [243, 240, 232], INK = [27, 30, 46], DEEP = [12, 13, 24], DUSK = [58, 52, 98], CORAL = [214, 84, 92];
+  var PAPER = [243, 240, 232], INK = [27, 30, 46], DEEP = [0, 0, 0], DUSK = [46, 30, 84], CORAL = [214, 84, 92];
   var RAMP = [[232, 176, 74], [221, 96, 96], [150, 70, 170], [64, 60, 160], [30, 40, 96]];
   var MONO = '"Geist Mono", ui-monospace, monospace';
 
@@ -33,6 +33,14 @@
   function cl(x, a, b) { return x < a ? a : x > b ? b : x; }
   function seg(t, a, b) { return cl((t - a) / (b - a), 0, 1); }
   function ease(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  // The lab's default palette (Electric), same formula as its shader: the story
+  // descends into this colour world so the lab feels like where it was heading.
+  var GA = [0.05, 0, 0.10], GB = [0.50, 0.30, 0.55], GC = [1, 1, 1], GD = [0.25, 0.10, 0.35];
+  function glow(a, maxIt) {
+    var t = Math.sqrt(Math.max(a + 2, 0) / maxIt) * 2.5, o = [0, 0, 0];
+    for (var k = 0; k < 3; k++) { var x = GA[k] + GB[k] * Math.cos(6.28318 * (GC[k] * t + GD[k])); o[k] = x <= 0 ? 0 : x >= 1 ? 255 : x * 255; }
+    return o;
+  }
   function ramp(u) { u = cl(u, 0, 0.9999) * (RAMP.length - 1); var i = u | 0; return mix(RAMP[i], RAMP[i + 1], u - i); }
 
   // Chapters: scroll ranges, caption, narration (audio/story-0N.mp3 if recorded)
@@ -41,7 +49,7 @@
     { a: 0.10, b: 0.26, name: 'Two journeys', cap: 'Some starting points circle forever. Others cross the line at |z| = 2 and never come back.' },
     { a: 0.26, b: 0.44, name: 'The map draws itself', cap: 'Ask every point the same question. Each pass of the rule draws a tighter outline around the ones that stay.' },
     { a: 0.44, b: 0.56, name: 'Anatomy', cap: 'Every bulb is a rhythm: points inside settle into cycles of one, two, three, five…' },
-    { a: 0.56, b: 0.77, name: 'The dive', cap: 'Zoom into the boundary. The detail never runs out, and the page grows dark.' },
+    { a: 0.56, b: 0.77, name: 'The dive', cap: 'Zoom into the boundary. The detail never runs out, and the further in you go, the more the colour takes over.' },
     { a: 0.77, b: 0.90, name: 'The twin', cap: 'Every point of the map has a twin shape. Inside the set it holds together; outside, it turns to dust.' },
     { a: 0.90, b: 1.01, name: 'Order inside chaos', cap: 'Along the spine, rhythms double, then double again, until order becomes chaos.' }
   ];
@@ -90,14 +98,22 @@
   // Paint a field as line art: ink edges between iteration bands, colour only where points escaped.
   function paint(f, o) {
     var img = tctx.createImageData(f.w, f.h), d = img.data, v = f.v, w = f.w, h = f.h;
-    var bg = bgOf(o.dark), line = lineOf(o.dark), lim = o.limit || 1e9, st = o.step || 1, spread = o.spread || 14, fillA = o.fillA == null ? 0.16 : o.fillA, lineA = o.lineA == null ? 0.45 : o.lineA;
+    var bg = bgOf(o.dark), line = lineOf(o.dark), lim = o.limit || 1e9, st = o.step || 1, spread = o.spread || 14, fillA = o.fillA == null ? 0.16 : o.fillA, lineA = o.lineA == null ? 0.45 : o.lineA, gmax = o.glowMax || 256;
     for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
       var k = j * w + i, a = v[k], esc = a >= 0 && a < lim, c = bg;
       var ba = esc ? Math.floor(a / st) : -1;
       var r = i + 1 < w ? v[k + 1] : a, b = j + 1 < h ? v[k + w] : a;
       var br = (r >= 0 && r < lim) ? Math.floor(r / st) : -1, bb = (b >= 0 && b < lim) ? Math.floor(b / st) : -1;
-      if (esc) { var u = 1 - Math.exp(-a / spread); c = mix(bg, ramp(u), cl(fillA * (0.35 + 0.65 * u) + o.dark * 0.35 * u * u, 0, 1)); }
-      if (ba !== br || ba !== bb) c = mix(c, line, (ba === -1 || br === -1 || bb === -1) ? 1 : lineA);
+      if (esc) {
+        var u = 1 - Math.exp(-a / spread);
+        c = mix(bg, ramp(u), cl(fillA * (0.35 + 0.65 * u), 0, 1));
+        if (o.dark > 0) {
+          // optional: map this view's escape range onto the overview's first ~24 passes (see engrave.js)
+          var ga = o.glowHi ? 1 + cl((Math.log(Math.max(a, 1)) - Math.log(o.glowLo)) / Math.max(Math.log(o.glowHi) - Math.log(o.glowLo), 1e-3), 0, 1) * 24 : a;
+          c = mix(c, glow(ga, gmax), o.dark);
+        }
+      }
+      if (ba !== br || ba !== bb) c = mix(c, line, ((ba === -1 || br === -1 || bb === -1) ? 1 - 0.55 * o.dark : lineA * (1 - 0.8 * o.dark)));
       d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255;
     }
     if (tmp.width !== w || tmp.height !== h) { tmp.width = w; tmp.height = h; }
@@ -187,8 +203,8 @@
     var size = Math.min(W * 0.9, H * 1.1), box = [Math.round((W - size) / 2), Math.round((H - size) / 2), Math.round(size), Math.round(size)];
     var c = [0.7885 * Math.cos(heroPhase), 0.7885 * Math.sin(heroPhase)];
     var jv = { s: 3.4 / size }; jv.cx = 0; jv.cy = 0;
-    var f = field(jv, 60, c, Math.max(2, size / 260), box);
-    paint(f, { dark: 0, step: 1, lineA: 0.55, fillA: 0.05, alpha: a * 0.22, spread: 8 });
+    var f = field(jv, 60, c, 2, box);
+    paint(f, { dark: 0, step: 1, lineA: 0.5, fillA: 0, alpha: a * 0.2, spread: 8 });
   }
 
   // ---------- the scene ----------
@@ -201,7 +217,7 @@
   function draw(full) {
     if (!W) return;
     var t = window.__t != null ? window.__t : T;
-    var animating = t < 0.12 && !reduceMotion;
+    var animating = t < 0.12 && !reduceMotion && window.__t == null;
     if (!full && !animating && Math.abs(t - last) < 1e-5) return;
     last = t;
     var q = full || window.__t != null ? 1 : 2;
@@ -213,8 +229,8 @@
     if (t >= 0.56 && t < 0.77) {
       var zz = Math.pow(10, zoomLog), k = ease(seg(t, 0.56, 0.60));
       v = { cx: O.cx + (SEA[0] - O.cx) * k, cy: O.cy + (SEA[1] - O.cy) * k, s: O.s / zz };
-      dark = cl(zoomLog / 2.2, 0, 1);
     }
+    if (t >= 0.56) dark = t < 0.72 ? cl(zoomLog / 2.2, 0, 1) : 1;
     // julia split, then the spine
     var narrow = W < 700;
     var js = ease(seg(t, 0.77, 0.80)) * (1 - ease(seg(t, 0.90, 0.93)));
@@ -232,9 +248,9 @@
     ui.root.style.color = rgb(lineOf(dark));
     ui.root.style.setProperty('--story-bg', rgb(bg));
     root.style.setProperty('--story-bg', rgb(bg));
-    grid(v, (t < 0.56 ? seg(t, 0.03, 0.1) : 1 - seg(t, 0.56, 0.6)) * (1 - sp * 0.6) + sp * 0.6, dark);
+    grid(v, (t < 0.56 ? seg(t, 0.03, 0.1) : 1 - seg(t, 0.56, 0.6)) * (1 - sp * 0.6) + sp * 0.35, dark);
 
-    var counter = '', st = [], gpu = false;
+    var counter = '', st = [], gpu = false, fg = lineOf(dark);
 
     // 1. the rule (with a Julia set turning slowly behind the title)
     if (t < 0.14) {
@@ -264,7 +280,7 @@
     if (t >= 0.24 && t < 0.60) {
       var L = 1 + Math.pow(seg(t, 0.27, 0.42), 1.6) * 60, a2 = seg(t, 0.24, 0.29);
       var f = overviewField = field(O, 200, null, q);
-      if (t < 0.56 || !window.FractalEngrave) paint(f, { limit: L, dark: 0, step: 1, alpha: a2 * (t < 0.56 ? 1 : 1 - seg(t, 0.56, 0.6)), lineA: 0.5, spread: 10 });
+      if (t < 0.56 || !window.FractalEngrave) paint(f, { limit: L, dark: 0, step: 1, alpha: a2 * (t < 0.56 ? 1 : 1 - seg(t, 0.56, 0.6)), lineA: 0.5, spread: 10, fillA: 0.16 + 0.22 * seg(t, 0.3, 0.56) });
       if (t < 0.44) {
         counter = 'n = ' + Math.floor(L);
         st = [['Pass', Math.floor(L) + ' of ∞'], ['Points asked', (Math.round(f.w * f.h / 1000) * 1000).toLocaleString('en-US')], ['Never escaped', 'left blank: the set']];
@@ -302,11 +318,13 @@
       var mi = Math.min(1400, Math.floor(120 + zoomLog * 160)), spread = 18 + zoomLog * 30;
       if (window.FractalEngrave && window.FractalEngrave.available()) {
         var vr = escapeRange(v, mi);
-        gpu = window.FractalEngrave.draw(v, { W: W, H: H, maxIt: mi, dark: dark, vlo: vr[0], vhi: vr[1], seed: reduceMotion ? 0 : seed, alpha: seg(t, 0.56, 0.585) * (1 - seg(t, 0.755, 0.77)) });
+        gpu = window.FractalEngrave.draw(v, { W: W, H: H, maxIt: mi, dark: dark, vlo: vr[0], vhi: vr[1], seed: reduceMotion ? 0 : seed, alpha: seg(t, 0.56, 0.585) * (1 - seg(t, 0.74, 0.765)) });
       }
-      if (!gpu) {
+      if (!gpu || t > 0.74) {
+        // CPU picture (also under the engraving as it fades out, so the hand-off to the twin is seamless)
         var f4 = field(v, mi, null, full ? 1 : 3);
-        paint(f4, { dark: dark, step: 1 + Math.floor(zoomLog * 2), lineA: 0.45, spread: spread, fillA: 0.12 });
+        var vr4 = escapeRange(v, mi);
+        paint(f4, { dark: dark, step: 1 + Math.floor(zoomLog * 2), lineA: 0.45, spread: spread, fillA: 0.12, glowLo: vr4[0], glowHi: vr4[1] });
       }
       var zs = Math.pow(10, zoomLog);
       counter = (zoomLog < 1 ? zs.toFixed(1) : Math.round(zs).toLocaleString('en-US')) + '×';
@@ -316,22 +334,22 @@
     // 6. the julia twin
     if (t >= 0.77 && t < 0.93) {
       var a5 = seg(t, 0.78, 0.81) * (1 - seg(t, 0.90, 0.92));
-      paint(field(v, 200, null, q), { dark: 0, step: 1, lineA: 0.3, fillA: 0.1 });
+      paint(field(v, 256, null, q), { dark: dark, step: 1, lineA: 0.3, fillA: 0.1 });
       var p5 = seg(t, 0.80, 0.895) * (JPATH.length - 1), pi = Math.min(Math.floor(p5), JPATH.length - 2), pf = ease(p5 - pi);
       var c = [JPATH[pi][0] + (JPATH[pi + 1][0] - JPATH[pi][0]) * pf, JPATH[pi][1] + (JPATH[pi + 1][1] - JPATH[pi][1]) * pf];
       var size = narrow ? Math.min(W * 0.8, H * 0.3) : Math.min(W * 0.42, H * 0.72);
       var box = narrow ? [Math.round((W - size) / 2), Math.round(H * 0.43), Math.round(size), Math.round(size)] : [Math.round(W * 0.52), Math.round((H - size) / 2), Math.round(size), Math.round(size)];
       if (a5 > 0) {
         var jv = { s: 3.2 / size }; jv.cx = -(box[0] + size / 2 - W / 2) * jv.s; jv.cy = (box[1] + size / 2 - H / 2) * jv.s;
-        ctx.save(); ctx.fillStyle = rgb(PAPER, a5); ctx.fillRect(box[0], box[1], box[2], box[3]); ctx.restore();
-        paint(field(jv, 160, c, q, box), { dark: 0, step: 1, lineA: 0.4, fillA: 0.14, alpha: a5 });
+        ctx.save(); ctx.fillStyle = rgb(bg, a5); ctx.fillRect(box[0], box[1], box[2], box[3]); ctx.restore();
+        paint(field(jv, 160, c, q, box), { dark: dark, step: 1, lineA: 0.4, fillA: 0.14, alpha: a5, glowMax: 160 });
         var inside = stays(c);
-        ctx.save(); ctx.globalAlpha = a5; ctx.strokeStyle = rgb(INK, 0.25); ctx.strokeRect(box[0] + 0.5, box[1] + 0.5, box[2], box[3]);
+        ctx.save(); ctx.globalAlpha = a5; ctx.strokeStyle = rgb(fg, 0.25); ctx.strokeRect(box[0] + 0.5, box[1] + 0.5, box[2], box[3]);
         var cx = X(v, c[0]), cy = Y(v, c[1]); dot(cx, cy, 4.5, rgb(CORAL));
         ctx.setLineDash([2, 4]); ctx.strokeStyle = rgb(CORAL, 0.6); ctx.beginPath(); ctx.moveTo(cx, cy);
         if (narrow) ctx.lineTo(box[0] + size / 2, box[1]); else ctx.lineTo(box[0], box[1] + size / 2);
         ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = rgb(INK); ctx.font = '11px ' + MONO;
+        ctx.fillStyle = rgb(fg); ctx.font = '11px ' + MONO;
         ctx.fillText('JULIA SET FOR c', box[0] + 12, box[1] + 20);
         ctx.fillText(inside ? 'connected · one piece' : 'Cantor dust · endless pieces', box[0] + 12, box[1] + size - 14);
         ctx.restore();
@@ -342,10 +360,10 @@
     if (t >= 0.90) {
       var a6 = seg(t, 0.92, 0.95), axis = Y(v, 0);
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, axis + (1 - sp) * H); ctx.clip();
-      paint(field(v, 200, null, q), { dark: 0, step: 1, lineA: 0.3, fillA: 0.1 }); ctx.restore();
+      paint(field(v, 256, null, q), { dark: dark, step: 1, lineA: 0.3, fillA: 0.1 }); ctx.restore();
       var top = axis + 24, bot = H - (narrow ? 250 : 120), rev = seg(t, 0.93, 0.99), cmin = 0.25 - 2.25 * rev;
-      ctx.save(); ctx.globalAlpha = a6; ctx.fillStyle = rgb(PAPER); ctx.fillRect(X(v, -2), top, X(v, 0.25) - X(v, -2), bot - top);
-      ctx.fillStyle = rgb(INK, 0.55);
+      ctx.save(); ctx.globalAlpha = a6; ctx.fillStyle = rgb(bg); ctx.fillRect(X(v, -2), top, X(v, 0.25) - X(v, -2), bot - top);
+      ctx.fillStyle = rgb(fg, 0.6);
       var colStep = full ? 0.5 : 1;
       for (var px = X(v, -2); px <= X(v, 0.25); px += colStep) {
         var cr = v.cx + (px - W / 2) * v.s; if (cr < cmin) continue;
@@ -353,14 +371,14 @@
         for (k2 = 0; k2 < 300; k2++) z = z * z + cr;
         for (k2 = 0; k2 < 90; k2++) { z = z * z + cr; ctx.fillRect(px, top + (1 - (z + 2) / 4) * (bot - top) * 0.98, 1, 1); }
       }
-      ctx.strokeStyle = rgb(INK, 0.25); ctx.strokeRect(X(v, -2), top, X(v, 0.25) - X(v, -2), bot - top);
+      ctx.strokeStyle = rgb(fg, 0.25); ctx.strokeRect(X(v, -2), top, X(v, 0.25) - X(v, -2), bot - top);
       [[-0.75, '2'], [-1.25, '4'], [-1.3681, '8'], [-1.4012, 'chaos']].forEach(function (p, i) {
         if (p[0] < cmin) return;
         var x = X(v, p[0]);
         ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = rgb(CORAL, 0.7); ctx.beginPath(); ctx.moveTo(x, axis); ctx.lineTo(x, bot); ctx.stroke(); ctx.restore();
         ctx.fillStyle = rgb(CORAL); ctx.font = '11px ' + MONO; ctx.fillText(p[1], x + 4, bot + 15 + (i % 2) * 13);
       });
-      ctx.fillStyle = rgb(INK, 0.6); ctx.font = '11px ' + MONO; ctx.fillText('WHERE z SETTLES, FOR EACH c ON THE SPINE', X(v, -2) + 10, top + 18);
+      ctx.fillStyle = rgb(fg, 0.6); ctx.font = '11px ' + MONO; ctx.fillText('WHERE z SETTLES, FOR EACH c ON THE SPINE', X(v, -2) + 10, top + 18);
       ctx.restore();
       counter = 'δ = 4.6692…'; st = [['Period doubling', '2 → 4 → 8 → ∞'], ['Feigenbaum δ', '4.6692…'], ['Onset of chaos', 'c ≈ −1.4012']];
     }
@@ -392,12 +410,12 @@
     io.observe(root);
   }
   // gentle ambience: hero Julia turns, engraving grain "boils" a few times a second
-  var lastSeed = 0;
+  var lastSeed = 0, lastHero = 0;
   function ambient(now) {
     requestAnimationFrame(ambient);
     if (!visible || reduceMotion || document.hidden) return;
     var t = window.__t != null ? window.__t : T;
-    if (t < 0.12) { heroPhase = now * 0.00012; draw(false); }
+    if (t < 0.12) { if (now - lastHero > 90) { lastHero = now; heroPhase = now * 0.00012; draw(false); } }
     else if (t >= 0.56 && t < 0.77 && now - lastSeed > 160 && window.FractalEngrave && window.FractalEngrave.available()) { seed = (seed + 1.618) % 97; lastSeed = now; last = -1; draw(false); }
   }
 
