@@ -31,7 +31,8 @@
 
   /* ---- Full-viewport fractal layer ---- */
   .viz { position: fixed; inset: 0; z-index: 1; }
-  #fractalCanvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: block; }
+  #fractalCanvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: block; touch-action: none; }
+  #cpuCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; image-rendering: auto; }
   #overlayCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
 
   /* ---- Top bar: title + stats (no background) ---- */
@@ -294,18 +295,36 @@
   .tour-char { display: inline; opacity: 0; filter: blur(3px); transition: opacity 200ms ease-out, filter 280ms ease-out; }
   .tour-char.revealed { opacity: 1; filter: blur(0); }
 
+  /* ---- Designer credit ---- */
+  .credit { font-family: var(--font-body); font-size: 10px; font-weight: 500; letter-spacing: 0.4px; color: var(--text-muted); text-decoration: none; text-shadow: var(--shadow); margin-top: 2px; }
+  .credit:hover, .site-footer a:hover { color: var(--text); }
+  .site-footer { position: fixed; bottom: 16px; right: 20px; z-index: 15; opacity: 0; animation: rise 800ms ease-in-out 500ms both; }
+  .site-footer a { font-family: var(--font-body); font-size: 9px; font-weight: 600; color: var(--text-muted); text-decoration: none; text-shadow: var(--shadow); }
+  body.tour-active .site-footer { opacity: 0 !important; pointer-events: none; }
+
   /* ---- Responsive ---- */
   @media (max-width: 700px) {
-    .top-bar { padding: 6px 50px 6px; }
-    .header h1 { font-size: 22px; }
-    .stat { padding: 0 8px; height: 26px; }
+    .top-bar { padding: 50px 12px 4px; }
+    .header h1 { font-size: 26px; }
+    .credit { font-size: 9px; }
+    .stats { gap: 0; }
+    #statCPill, #statEscPill { display: none; }
+    .stat { padding: 0 8px; height: 24px; }
     .stat .k { font-size: 8px; } .stat .v { font-size: 10px; }
-    .bottom-bar { padding: 6px 8px 8px; }
-    .gbtn { padding: 0 10px; font-size: 11px; }
-    .btn-group { height: 30px; }
-    .chip { height: 26px; font-size: 9px; padding: 0 8px; }
-    #puck3dContainer { width: 180px; height: 180px; bottom: 80px; }
-    .info-blurb { max-width: 180px; bottom: 80px; }
+    .tour-btn-fixed { top: 10px; left: 10px; width: 40px; height: 40px; }
+    .palette-picker { top: 14px; right: 14px; gap: 10px; }
+    .palette-dot { width: 18px; height: 18px; }
+    .ambiance-btn { position: fixed; top: 22px; left: 56px; bottom: auto; }
+    .bottom-bar { padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); }
+    .controls { gap: 6px; }
+    .gbtn { padding: 0 10px; font-size: 12px; }
+    .btn-group { height: 36px; }
+    .chip { height: 32px; font-size: 10px; padding: 0 10px; }
+    .legend, .info-blurb, #puck3dContainer { display: none; }
+    .site-footer { position: static; text-align: center; margin-top: 8px; opacity: 1; animation: none; }
+    .tour-caption { top: auto; bottom: 90px; left: 16px; right: 16px; max-width: none; max-height: 40vh; font-size: 16px; }
+    .tour-progress { top: 128px; }
+    #juliaInset { top: auto; bottom: 150px; right: 12px; width: 120px; height: 120px; }
   }
 </style>
 </head>
@@ -313,6 +332,7 @@
 
 <!-- Full-viewport fractal layer -->
 <div class="viz" id="vizContainer">
+  <canvas id="cpuCanvas"></canvas>
   <canvas id="fractalCanvas"></canvas>
   <canvas id="overlayCanvas"></canvas>
 </div>
@@ -323,6 +343,7 @@
 <!-- Top bar: title + stats -->
 <div class="top-bar">
   <header class="header"><h1>Fractals &amp; Chaos</h1></header>
+  <a class="credit" href="https://briankerr.design">Designed by Brian Kerr · 2026</a>
   <div class="stats">
     <div class="stat c-primary" id="statIterPill" data-tooltip="Maximum iteration depth. Higher values reveal finer boundary detail but render slower."><span class="k">Iterations</span><span class="v" id="statIter">256</span></div>
     <div class="stat c-primary" id="statZoomPill" data-tooltip="Current magnification level. Zoom in to discover self-similar structure at every scale."><span class="k">Zoom</span><span class="v" id="statZoom">1.0x</span></div>
@@ -383,6 +404,7 @@
     <div class="legend-item" data-legend="orbit" data-tooltip="The sequence z₀, z₁, z₂... showing how each point evolves under iteration."><div class="legend-dot" style="background:#FFD700"></div>Orbit Path</div>
     <div class="legend-item" data-legend="julia" data-tooltip="Every point c in the Mandelbrot set defines a unique Julia set. Connected inside, dust outside."><div class="legend-dot" style="background:var(--accent)"></div>Julia Set</div>
   </div>
+  <footer class="site-footer"><a href="https://briankerr.design">Designed by Brian Kerr · 2026</a></footer>
 </div>
 
 <button class="ambiance-btn cap-btn" id="ambianceBtn"><span class="material-symbols-outlined">music_note</span>Ambient Sound</button>
@@ -640,7 +662,11 @@ updateStats();
 // WEBGL FRACTAL RENDERER
 // ============================================================
 var glCanvas = document.getElementById('fractalCanvas');
-var gl = glCanvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+var gl = null;
+try { gl = glCanvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true }); } catch (e) { gl = null; }
+// When WebGL is missing, fails to compile, or is lost later, the same picture is
+// drawn on the CPU into #cpuCanvas (see CPU FALLBACK RENDERER below).
+var useCPU = !gl;
 
 var vertSrc = 'attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }';
 
@@ -757,47 +783,49 @@ function compileShader(src, type) {
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
     var err = gl.getShaderInfoLog(s);
     console.error('Shader error:', err);
-    // Show error on page
-    var errEl = document.createElement('div');
-    errEl.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(255,0,0,0.9);color:#fff;padding:20px;z-index:9999;font:14px monospace;max-width:80%;white-space:pre-wrap;';
-    errEl.textContent = 'GLSL Error:\n' + err;
-    document.body.appendChild(errEl);
     return null;
   }
   return s;
 }
-var vs = compileShader(vertSrc, gl.VERTEX_SHADER);
-var fs = compileShader(fragSrc, gl.FRAGMENT_SHADER);
-if (!vs || !fs) { console.error('Shader compilation failed'); }
-var prog = gl.createProgram();
-if (vs) gl.attachShader(prog, vs);
-if (fs) gl.attachShader(prog, fs);
-gl.linkProgram(prog);
-if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-  var linkErr = gl.getProgramInfoLog(prog);
-  console.error('Link:', linkErr);
-  var errEl2 = document.createElement('div');
-  errEl2.style.cssText = 'position:fixed;top:60%;left:50%;transform:translate(-50%,-50%);background:rgba(255,0,0,0.9);color:#fff;padding:20px;z-index:9999;font:14px monospace;max-width:80%;';
-  errEl2.textContent = 'Link Error:\n' + linkErr;
-  document.body.appendChild(errEl2);
-}
-gl.useProgram(prog);
-
-// Fullscreen quad
-var buf = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-var aPos = gl.getAttribLocation(prog, 'a_pos');
-gl.enableVertexAttribArray(aPos);
-gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-// Uniform locations
 var u = {};
-['u_resolution','u_center','u_zoom','u_maxIter','u_fractalType','u_juliaC','u_palA','u_palB','u_palC','u_palD','u_interiorR','u_interiorG','u_interiorB'].forEach(function(name) {
-  u[name] = gl.getUniformLocation(prog, name);
-});
+function initGL() {
+  try {
+    var vs = compileShader(vertSrc, gl.VERTEX_SHADER);
+    var fs = compileShader(fragSrc, gl.FRAGMENT_SHADER);
+    if (!vs || !fs) { console.error('Shader compilation failed'); useCPU = true; }
+    var prog = gl.createProgram();
+    if (vs) gl.attachShader(prog, vs);
+    if (fs) gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      var linkErr = gl.getProgramInfoLog(prog);
+      console.error('Link:', linkErr);
+      useCPU = true;
+    }
+    gl.useProgram(prog);
+
+    // Fullscreen quad
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    var aPos = gl.getAttribLocation(prog, 'a_pos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    ['u_resolution','u_center','u_zoom','u_maxIter','u_fractalType','u_juliaC','u_palA','u_palB','u_palC','u_palD','u_interiorR','u_interiorG','u_interiorB'].forEach(function(name) {
+      u[name] = gl.getUniformLocation(prog, name);
+    });
+  } catch (e) {
+    console.error('WebGL setup failed:', e);
+    useCPU = true;
+  }
+}
+if (gl) initGL();
+glCanvas.addEventListener('webglcontextlost', function(e) { e.preventDefault(); enableCPU('context lost'); });
 
 function renderFractal() {
+  if (!useCPU && gl && gl.isContextLost()) enableCPU('context lost');
+  if (useCPU) { renderCPU(); return; }
   var rect = glCanvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return;
   var dpr = Math.min(window.devicePixelRatio, 2);
@@ -827,6 +855,124 @@ function renderFractal() {
 
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   state.needsRender = false;
+}
+
+
+// ============================================================
+// CPU FALLBACK RENDERER
+// Same maths and colouring as the fragment shader, drawn
+// progressively (coarse blocks first, then sharper passes) in
+// ~10 ms slices so the page stays responsive.
+// ============================================================
+var cpuCanvas = document.getElementById('cpuCanvas');
+var cpuCtx = null, cpuJob = null, cpuLast = null;
+
+function enableCPU(reason) {
+  useCPU = true;
+  if (!cpuCtx) {
+    cpuCtx = cpuCanvas.getContext('2d');
+    cpuCanvas.style.display = 'block';
+    glCanvas.style.opacity = '0';
+    document.body.classList.add('no-webgl');
+    console.warn('WebGL unavailable (' + reason + '): drawing fractals on the CPU.');
+  }
+  state.needsRender = true;
+}
+if (useCPU) enableCPU(gl ? 'shader setup failed' : 'no WebGL context');
+
+function cpuColor(fType, cr, ci, maxIt, pal, out) {
+  var zr = 0, zi = 0, kr = cr, ki = ci, iter = 0, t, r2 = 0;
+  if (fType === 3) {
+    zr = cr; zi = ci; var closest = -1;
+    for (; iter < maxIt; iter++) {
+      var z2r = zr*zr - zi*zi, z2i = 2*zr*zi;
+      var z3r = z2r*zr - z2i*zi, z3i = z2r*zi + z2i*zr;
+      var fr = z3r - 1, fi = z3i, fpr = 3*z2r, fpi = 3*z2i;
+      var dn = fpr*fpr + fpi*fpi;
+      if (dn < 1e-12) break;
+      zr -= (fr*fpr + fi*fpi) / dn; zi -= (fi*fpr - fr*fpi) / dn;
+      var dx = zr - 1, dy = zi;
+      if (dx*dx + dy*dy < 1e-6) { closest = 0; break; }
+      dx = zr + 0.5; dy = zi - 0.866025;
+      if (dx*dx + dy*dy < 1e-6) { closest = 1; break; }
+      dy = zi + 0.866025;
+      if (dx*dx + dy*dy < 1e-6) { closest = 2; break; }
+    }
+    var tt = Math.min(Math.max(iter / maxIt, 0), 1);
+    var off = closest === 1 ? 0.33 : closest === 2 ? 0.67 : 0;
+    var br = Math.min(Math.max(1 - tt * 1.5, 0.25), 1);
+    cosPal(pal, Math.sqrt(tt) * 1.5 + off, br, out);
+    return;
+  }
+  if (fType === 1) { zr = cr; zi = ci; kr = state.juliaX; ki = state.juliaY; }
+  else if (fType === 0) {
+    // skip the main cardioid and period-2 bulb: they never escape
+    var q = (cr - 0.25) * (cr - 0.25) + ci * ci;
+    if (q * (q + (cr - 0.25)) < 0.25 * ci * ci || (cr + 1) * (cr + 1) + ci * ci < 0.0625) { out[0] = out[1] = out[2] = 0; return; }
+  }
+  for (; iter < maxIt; iter++) {
+    if (fType === 2) { zr = Math.abs(zr); zi = Math.abs(zi); }
+    t = zr*zr - zi*zi + kr; zi = 2*zr*zi + ki; zr = t;
+    r2 = zr*zr + zi*zi;
+    if (r2 > 256) break;
+  }
+  if (iter >= maxIt) { out[0] = out[1] = out[2] = 0; return; }
+  var sm = iter - Math.log2(Math.log2(Math.max(r2, 1))) + 4;
+  cosPal(pal, Math.sqrt(Math.max(sm / maxIt, 0)) * 2.5, 1, out);
+}
+function cosPal(p, t, k, out) {
+  for (var c = 0; c < 3; c++) {
+    var v = (p.a[c] + p.b[c] * Math.cos(6.28318 * (p.c[c] * t + p.d[c]))) * k;
+    out[c] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255;
+  }
+}
+
+function renderCPU() {
+  var rect = cpuCanvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  var w = Math.round(rect.width), h = Math.round(rect.height);
+  if (cpuCanvas.width !== w || cpuCanvas.height !== h) { cpuCanvas.width = w; cpuCanvas.height = h; }
+  // While a view eases to its target the change per frame becomes sub-pixel:
+  // keep refining the current picture instead of restarting from coarse blocks.
+  var o = cpuLast, md = Math.min(w, h), it = Math.round(state.animIter), ft = fractalConfigs[state.fractalType].type;
+  state.needsRender = false;
+  if (o && o.w === w && o.h === h && o.maxIt === it && o.fType === ft && o.pal === PALETTES[state.palette].shader &&
+      o.jx === state.juliaX && o.jy === state.juliaY &&
+      Math.abs(state.animZoom / o.zoom - 1) < 0.002 &&
+      Math.abs(state.animCenterX - o.cx) * o.zoom * md < 0.5 && Math.abs(state.animCenterY - o.cy) * o.zoom * md < 0.5) return;
+  cpuJob = cpuLast = {
+    jx: state.juliaX, jy: state.juliaY,
+    w: w, h: h, minDim: Math.min(w, h),
+    cx: state.animCenterX, cy: state.animCenterY, zoom: state.animZoom,
+    maxIt: Math.round(state.animIter), fType: fractalConfigs[state.fractalType].type,
+    pal: PALETTES[state.palette].shader, step: 8, row: 0
+  };
+  cpuWork(14);
+}
+
+function cpuWork(budget) {
+  var j = cpuJob;
+  if (!j || !cpuCtx) return;
+  var t0 = performance.now(), col = [0, 0, 0];
+  while (performance.now() - t0 < (budget || 10)) {
+    var st = j.step, bh = Math.min(st, j.h - j.row);
+    var img = cpuCtx.createImageData(j.w, bh), d = img.data;
+    var ci = -((j.row + st * 0.5) - j.h * 0.5) / j.minDim / j.zoom + j.cy;
+    for (var x = 0; x < j.w; x += st) {
+      var cr = ((x + st * 0.5) - j.w * 0.5) / j.minDim / j.zoom + j.cx;
+      cpuColor(j.fType, cr, ci, j.maxIt, j.pal, col);
+      for (var yy = 0; yy < bh; yy++) for (var xx = x; xx < Math.min(x + st, j.w); xx++) {
+        var k = (yy * j.w + xx) * 4;
+        d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
+      }
+    }
+    cpuCtx.putImageData(img, 0, j.row);
+    j.row += st;
+    if (j.row >= j.h) {
+      if (st === 1) { cpuJob = null; return; }
+      j.step = st / 2; j.row = 0;
+    }
+  }
 }
 
 // ============================================================
@@ -903,6 +1049,47 @@ window.addEventListener('mouseup', function() {
     glCanvas.style.cursor = 'crosshair';
     pushStateToURL();
   }
+});
+
+// Touch: one finger pans, two fingers pinch-zoom around their midpoint
+var touchState = null;
+function touchMid(t, rect) { return { x: (t[0].clientX + t[1].clientX) / 2 - rect.left, y: (t[0].clientY + t[1].clientY) / 2 - rect.top }; }
+function touchDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+glCanvas.addEventListener('touchstart', function(e) {
+  e.preventDefault();
+  var rect = glCanvas.getBoundingClientRect(), t = e.touches;
+  if (t.length === 1) {
+    touchState = { mode: 'pan', x: t[0].clientX, y: t[0].clientY, cx: state.centerX, cy: state.centerY };
+    var pt = screenToComplex(t[0].clientX - rect.left, t[0].clientY - rect.top);
+    state.hoveredX = pt.re; state.hoveredY = pt.im;
+  } else if (t.length === 2) {
+    var m = touchMid(t, rect);
+    touchState = { mode: 'pinch', d: touchDist(t), zoom: state.zoom, anchor: screenToComplex(m.x, m.y) };
+  }
+}, { passive: false });
+glCanvas.addEventListener('touchmove', function(e) {
+  e.preventDefault();
+  if (!touchState) return;
+  var rect = glCanvas.getBoundingClientRect(), minDim = Math.min(rect.width, rect.height), t = e.touches;
+  if (touchState.mode === 'pan' && t.length === 1) {
+    state.centerX = touchState.cx - (t[0].clientX - touchState.x) / minDim / state.animZoom;
+    state.centerY = touchState.cy + (t[0].clientY - touchState.y) / minDim / state.animZoom;
+  } else if (touchState.mode === 'pinch' && t.length === 2) {
+    var m = touchMid(t, rect);
+    state.zoom = touchState.zoom * touchDist(t) / touchState.d;
+    // keep the pinched point under the fingers
+    var ux = (m.x - rect.width * 0.5) / minDim, uy = -(m.y - rect.height * 0.5) / minDim;
+    state.centerX = touchState.anchor.re - ux / state.zoom;
+    state.centerY = touchState.anchor.im - uy / state.zoom;
+    state.animZoom = state.zoom; state.animCenterX = state.centerX; state.animCenterY = state.centerY;
+    if (state.zoom > 1000) state.maxIter = Math.max(state.maxIter, 512);
+  }
+  state.needsRender = true;
+  updateStats();
+}, { passive: false });
+glCanvas.addEventListener('touchend', function(e) {
+  if (e.touches.length === 0) { touchState = null; pushStateToURL(); }
+  else if (e.touches.length === 1) touchState = { mode: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, cx: state.centerX, cy: state.centerY };
 });
 
 glCanvas.addEventListener('dblclick', function(e) {
@@ -1138,7 +1325,9 @@ function init3D() {
     scene3d.add(heightMesh);
     update3DHeightMap();
   } catch(e) {
-    console.error('3D init failed:', e);
+    console.warn('3D height map unavailable:', e && e.message);
+    renderer3d = null; heightMesh = null;
+    container3d.style.display = 'none';
   }
 }
 
@@ -1194,7 +1383,8 @@ function animate3D() {
   renderer3d.render(scene3d, camera3d);
 }
 
-init3D();
+// No WebGL for the main view means none for three.js either: skip the 3D inset.
+if (gl) init3D(); else container3d.style.display = 'none';
 animate3D();
 
 // ============================================================
@@ -1220,6 +1410,7 @@ function tick() {
     if (Math.abs(prevZoom - state.animZoom) > 0.01) scheduleHeightMapUpdate();
   }
 
+  if (useCPU) cpuWork(10);
   drawOverlay();
 }
 
