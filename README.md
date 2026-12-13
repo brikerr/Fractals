@@ -2,6 +2,35 @@
 
 An immersive, full-viewport interactive exploration of fractals and chaos theory. The project renders four classic fractal types in real time using WebGL fragment shaders, pairs them with a 3D height-map visualization, and offers a five-chapter narrated guided tour with ambient soundscape.
 
+## One rule, forever (the scroll story)
+
+The page opens with a story told in one pinned, scroll-driven scene. Scrolling *is* iteration:
+
+1. **The rule**: z → z² + c on graph paper, with a Julia set slowly turning behind the title.
+2. **Two journeys**: two orbits from z₀ = 0. One settles into a 3-cycle, the other crosses |z| = 2 and escapes.
+3. **The map draws itself**: escape-time level sets drawn one pass at a time, tightening onto the Mandelbrot set.
+4. **Anatomy**: cardioid, period-2 and period-3 bulbs, Seahorse and Elephant valleys, the 3-cycle drawn in.
+5. **The dive**: a zoom into Seahorse Valley to ~20,000×, the page going from paper to night as you descend.
+6. **The twin**: c travels from inside the set to outside while its Julia set goes from one piece to dust.
+7. **Order inside chaos**: the bifurcation diagram drawn under the set's real axis, period doubling lined up with the bulbs (Feigenbaum δ ≈ 4.6692).
+
+Then the full explorer follows as **the lab**.
+
+- `story.js`: the scene (Canvas 2D, so it works without WebGL). `window.__t = 0..1` plus `FractalStory.redraw()` scrub it for screenshots.
+- `engrave.js`: when WebGL is available, the dive is drawn on the GPU as an engraving (escape time → ink depth → hatching and grain → colour), after Propagande's "Procedural & Organic Texture" (Codrops, 2026), written from scratch in GLSL ES 1.0. Without WebGL the CPU line-art version is shown.
+- `story.css`: the story styles, plus the rules that contain the explorer in its own `#lab` section. In the lab the wheel zooms only after you click into the set (or hold Ctrl/⌘), so the page can still scroll.
+- **Narrated tour**: the "Narrated tour" button glides through the chapters at narration pace. Text lives in `scripts/narration.js`. Audio is `audio/story-0N.mp3`; until it's recorded the tour runs silently at reading pace.
+
+### Recording the story narration (Gemini TTS)
+
+```bash
+export GEMINI_API_KEY=...        # from your shell only; never commit it
+node scripts/generate-audio-gemini.js            # all seven chapters
+node scripts/generate-audio-gemini.js story-03   # just one
+```
+
+It needs ffmpeg for mp3 output. Raw WAVs are cached in `audio/tts-cache/` (gitignored).
+
 ## What It Explores
 
 ### The Mathematics of Chaos
@@ -78,7 +107,7 @@ Three layered WAV soundscapes crossfade and loop to create a continuous atmosphe
 
 ### Architecture
 
-Single-file HTML application (`index.html`, ~1,630 lines) with inline CSS and JavaScript. No build step, no frameworks, no dependencies beyond Three.js loaded from CDN. The immersive layout places the fractal canvas as a full-viewport fixed layer with all UI floating on top using text-shadow for contrast rather than opaque panels.
+The explorer is `index.html` with inline CSS and JavaScript; the story lives in `story.js`, `engrave.js` and `story.css`. No build step, no frameworks, no dependencies beyond Three.js loaded from CDN. The immersive layout places the fractal canvas as a full-viewport fixed layer with all UI floating on top using text-shadow for contrast rather than opaque panels.
 
 ### Technology
 

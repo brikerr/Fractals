@@ -1,0 +1,71 @@
+/* "One rule, forever" scroll story + the explorer contained as the lab below it.
+   Loaded after the inline <style>, so the lab overrides here win. */
+:root {
+  --paper: #F3F0E8; --ink: #1B1E2E; --coral: #D6545C;
+  --serif: 'Newsreader', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, monospace;
+  --story-bg: var(--paper);
+}
+html { background: var(--paper); }
+body { overflow: visible; height: auto; background: #000; }
+
+/* ---------- story ---------- */
+#story { position: relative; height: 900vh; background: var(--story-bg); color: var(--ink); }
+.story-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+#storyCanvas, #storyGL { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#storyGL { opacity: 0; pointer-events: none; transition: opacity .25s linear; }
+#storyUI { position: absolute; inset: 0; pointer-events: none; color: var(--ink); font-family: var(--mono); }
+#storyUI a, #storyUI button { pointer-events: auto; }
+
+.story-hud { position: absolute; left: 0; right: 0; top: 0; padding: 22px max(24px, 3vw) 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 16px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.story-hud #storyCounter { justify-self: end; letter-spacing: .04em; text-transform: none; font-size: 12px; }
+.story-credit { color: inherit; text-decoration: none; opacity: .7; letter-spacing: .08em; }
+.story-credit:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.story-bar { position: absolute; left: max(24px, 3vw); right: max(24px, 3vw); top: 46px; height: 1px; }
+.story-bar::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .18; }
+.story-bar i { position: absolute; left: 0; top: -1px; height: 3px; background: currentColor; }
+
+.story-cap { position: absolute; left: max(24px, 3vw); bottom: 76px; max-width: 420px; margin: 0; font-family: var(--serif); font-size: clamp(18px, 1.6vw, 22px); line-height: 1.38; font-weight: 350; text-shadow: 0 0 14px var(--story-bg), 0 0 4px var(--story-bg); }
+.story-stats { position: absolute; left: max(24px, 3vw); bottom: 26px; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 0 8px var(--story-bg); }
+.story-stats b { display: block; margin-top: 3px; font-weight: 500; font-size: 13px; letter-spacing: .02em; text-transform: none; }
+
+.story-actions { position: absolute; right: max(24px, 3vw); bottom: 24px; display: flex; gap: 10px; align-items: center; }
+.story-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid currentColor; border-radius: 22px; background: transparent; color: inherit; font: 500 12px/1 var(--mono); letter-spacing: .04em; cursor: pointer; text-decoration: none; opacity: .8; transition: opacity .2s, background .2s; }
+.story-btn:hover, .story-btn:focus-visible { opacity: 1; }
+.story-btn:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
+.story-btn svg { width: 12px; height: 12px; fill: currentColor; }
+.story-btn[aria-pressed="true"] { background: currentColor; }
+.story-btn[aria-pressed="true"] span { color: var(--story-bg); }
+.story-btn[aria-pressed="true"] svg { fill: var(--story-bg); }
+
+/* visually hidden chapter text for screen readers */
+.story-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .story-hud { grid-template-columns: 1fr auto; padding: 18px 18px 0; }
+  .story-credit { display: none; }
+  .story-bar { left: 18px; right: 18px; top: 40px; }
+  .story-cap { left: 18px; right: 18px; bottom: 124px; font-size: 18px; max-width: none; }
+  .story-stats { left: 18px; right: 18px; bottom: 74px; gap: 4px 18px; flex-wrap: nowrap; overflow: hidden; }
+  .story-stats span:nth-child(n+4) { display: none; }
+  .story-stats span { white-space: nowrap; }
+  .story-stats b { font-size: 12px; }
+  .story-actions { left: 18px; right: 18px; bottom: 18px; }
+  .story-btn { flex: 1; justify-content: center; }
+}
+
+/* ---------- lab: the explorer, contained in its own full-height section ---------- */
+#lab { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #000; isolation: isolate; }
+#lab .viz, #lab .top-bar, #lab .bottom-bar, #lab .ambiance-btn, #lab .tour-btn-fixed, #lab .palette-picker,
+#lab .info-blurb, #lab #juliaInset, #lab #puck3dContainer, #lab .tour-controls, #lab .tour-progress, #lab .tour-caption {
+  position: absolute;
+}
+#lab .header .lab-title { font-family: var(--serif); font-weight: 300; }
+#lab .lab-kicker { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); text-shadow: var(--shadow); margin-bottom: 2px; }
+#lab .site-footer a, #lab .credit { font-family: var(--mono); letter-spacing: .04em; }
+/* scrolling past the lab: the wheel zooms only once you click into the set */
+#lab .engage-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; padding: 10px 16px; border: 1px solid var(--border-hover); background: rgba(0,0,0,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: var(--text); font: 500 12px/1.3 var(--mono); letter-spacing: .03em; pointer-events: none; opacity: 0; transition: opacity .3s; }
+#lab .engage-hint.show { opacity: 1; }
+#lab:not(.engaged) #fractalCanvas { touch-action: pan-y; }
+#lab.engaged #fractalCanvas { touch-action: none; }
+body.story-touring #lab .tour-btn-fixed { pointer-events: none; }

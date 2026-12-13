@@ -9,3 +9,7 @@
 # Local scratch
 _to_delete/
 scratch/
+
+# Gemini TTS raw output cache
+audio/tts-cache/
+.env
