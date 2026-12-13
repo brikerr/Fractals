@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fractals & Chaos</title>
+<title>Fractals & Chaos · One rule, forever</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x221E;</text></svg>">
-<meta name="description" content="Interactive exploration of fractals and chaos theory — from the Mandelbrot set to strange attractors.">
+<meta name="description" content="One rule, repeated forever: a scroll story that draws the Mandelbrot set from z → z² + c, dives into its boundary, meets its Julia twins and finds chaos on its spine. Then explore it yourself.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Karla:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -46,7 +47,7 @@
   .top-bar * { pointer-events: auto; }
 
   .header { display: flex; align-items: center; justify-content: center; }
-  .header h1 {
+  .header h1, .header .lab-title {
     font-family: var(--font-display); font-weight: 300; font-style: italic;
     font-size: clamp(26px, 3.5vw, 40px); line-height: 1.1; letter-spacing: -0.01em;
     text-shadow: var(--shadow-strong);
@@ -248,7 +249,7 @@
   @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 0.5; } 70% { opacity: 0.5; } 100% { opacity: 0; } }
 
   /* ---- Tour ---- */
-  body.tour-active .tour-btn-fixed { opacity: 0 !important; pointer-events: none; }
+  body.tour-active .tour-btn-fixed { color: var(--text); }
   body.tour-active .stats, body.tour-active .bottom-bar,
   body.tour-active .palette-picker, body.tour-active .ambiance-btn,
   body.tour-active #juliaInset {
@@ -282,18 +283,7 @@
   .tour-pip.active { background: var(--primary); }
   .tour-pip.done { background: var(--secondary); }
 
-  .tour-caption {
-    position: fixed; top: 80px; left: 20px;
-    max-width: 220px; max-height: calc(100vh - 120px); overflow: hidden;
-    z-index: 35; text-align: left;
-    font-family: var(--font-display); font-size: 14px; font-weight: 400; font-style: italic;
-    line-height: 1.7; color: var(--text);
-    text-shadow: var(--shadow-strong);
-    pointer-events: none;
-  }
 
-  .tour-char { display: inline; opacity: 0; filter: blur(3px); transition: opacity 200ms ease-out, filter 280ms ease-out; }
-  .tour-char.revealed { opacity: 1; filter: blur(0); }
 
   /* ---- Designer credit ---- */
   .credit { font-family: var(--font-body); font-size: 10px; font-weight: 500; letter-spacing: 0.4px; color: var(--text-secondary); text-decoration: none; text-shadow: var(--shadow); margin-top: 2px; }
@@ -305,7 +295,7 @@
   /* ---- Responsive ---- */
   @media (max-width: 700px) {
     .top-bar { padding: 50px 12px 4px; }
-    .header h1 { font-size: 26px; }
+    .header h1, .header .lab-title { font-size: 26px; }
     .credit { font-size: 9px; }
     .stats { gap: 0; }
     #statCPill, #statEscPill { display: none; }
@@ -322,14 +312,56 @@
     .chip { height: 32px; font-size: 10px; padding: 0 10px; }
     .legend, .info-blurb, #puck3dContainer { display: none; }
     .site-footer { position: static; text-align: center; margin-top: 8px; opacity: 1; animation: none; }
-    .tour-caption { top: auto; bottom: 90px; left: 16px; right: 16px; max-width: none; max-height: 40vh; font-size: 16px; }
     .tour-progress { top: 128px; }
     #juliaInset { top: auto; bottom: 150px; right: 12px; width: 120px; height: 120px; }
   }
 </style>
+<link rel="stylesheet" href="story.css">
 </head>
 <body>
 
+<!-- One slim header for the whole page: chapter, credit, counter; it follows you into the lab -->
+<header id="siteHud">
+  <div class="story-hud">
+    <span id="storyChap">Fractals &amp; Chaos</span>
+    <a class="story-credit" href="https://briankerr.design">Designed by Brian Kerr · 2026</a>
+    <span id="storyCounter"></span>
+  </div>
+  <div class="story-bar"><i id="storyProg"></i></div>
+</header>
+
+<!-- ============ STORY: one pinned scene, scroll = iteration ============ -->
+<section id="story" aria-labelledby="storyTitle">
+  <div class="story-pin">
+    <canvas id="storyCanvas" aria-hidden="true"></canvas>
+    <canvas id="storyGL" aria-hidden="true"></canvas>
+    <div id="storyUI">
+      <p class="story-cap" id="storyCap" aria-live="polite"></p>
+      <div class="story-stats" id="storyStats"></div>
+      <div class="story-actions">
+        <button class="story-btn" id="storyPlay" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span>Narrated tour</span></button>
+        <a class="story-btn" href="#lab"><span>Skip to the lab</span></a>
+      </div>
+    </div>
+  </div>
+  <div class="story-text">
+    <h1 id="storyTitle">Fractals &amp; Chaos: one rule, forever</h1>
+    <ol>
+      <li><h2>The rule</h2><p>Take a number. Square it, add a constant c, and repeat, starting from zero. Does the number stay close, or run away?</p></li>
+      <li><h2>Two journeys</h2><p>For c = −0.122 + 0.745i the orbit settles into a loop of three points. For c = 0.37 + 0.46i it crosses the circle |z| = 2 and escapes to infinity.</p></li>
+      <li><h2>The map draws itself</h2><p>Asking every point the same question, each pass of the rule draws a tighter outline around the points that stay. The limit is the Mandelbrot set.</p></li>
+      <li><h2>Anatomy</h2><p>The main cardioid holds points that settle on one value; the period-2 bulb, two; the bulb on top, three. Seahorse and Elephant valleys run between them.</p></li>
+      <li><h2>The dive</h2><p>Zooming into Seahorse Valley, the boundary unfolds into spirals made of smaller spirals. The detail never runs out.</p></li>
+      <li><h2>The twin</h2><p>Each c has a Julia set. Inside the Mandelbrot set it is connected; outside, it breaks into dust.</p></li>
+      <li><h2>Order inside chaos</h2><p>Along the real axis, the orbit's settling values double (2, 4, 8…) ever faster until chaos at c ≈ −1.4012. The ratio of the gaps approaches Feigenbaum's δ ≈ 4.6692.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ LAB: the full explorer ============ -->
+<section id="lab" aria-label="The lab: explore the fractals yourself">
+<div class="engage-hint" id="engageHint">Click the set to explore · then scroll to zoom</div>
+<button class="lab-exit" id="labExit" type="button" title="Back to the start of the story">↑ Back to the story</button>
 <!-- Full-viewport fractal layer -->
 <div class="viz" id="vizContainer">
   <canvas id="cpuCanvas"></canvas>
@@ -342,8 +374,7 @@
 <div class="palette-picker" id="palettePicker"></div>
 <!-- Top bar: title + stats -->
 <div class="top-bar">
-  <header class="header"><h1>Fractals &amp; Chaos</h1></header>
-  <a class="credit" href="https://briankerr.design">Designed by Brian Kerr · 2026</a>
+  <h2 class="lab-title-sr">The lab: Fractals &amp; Chaos</h2>
   <div class="stats">
     <div class="stat c-primary" id="statIterPill" data-tooltip="Maximum iteration depth. Higher values reveal finer boundary detail but render slower."><span class="k">Iterations</span><span class="v" id="statIter">256</span></div>
     <div class="stat c-primary" id="statZoomPill" data-tooltip="Current magnification level. Zoom in to discover self-similar structure at every scale."><span class="k">Zoom</span><span class="v" id="statZoom">1.0x</span></div>
@@ -408,6 +439,8 @@
 </div>
 
 <button class="ambiance-btn cap-btn" id="ambianceBtn"><span class="material-symbols-outlined">music_note</span>Ambient Sound</button>
+
+</section>
 
 <div class="tooltip" id="tooltip"></div>
 
@@ -677,6 +710,7 @@ function updateStats() {
   document.getElementById('statIter').textContent = state.maxIter;
   document.getElementById('statZoom').textContent = formatZoom(state.zoom);
   document.getElementById('statCenter').textContent = formatComplex(state.centerX, state.centerY);
+  if (document.body.classList.contains('in-lab')) document.getElementById('storyCounter').textContent = 'zoom ' + formatZoom(state.zoom);
 }
 updateStats();
 
@@ -1022,7 +1056,28 @@ function complexToScreen(re, im) {
   return { x: ux * minDim + w * 0.5, y: -uy * minDim + h * 0.5 };
 }
 
+// The lab sits at the bottom of a scrolling page: the wheel zooms only after the
+// reader clicks or taps into the set (or holds Ctrl/Cmd); otherwise it scrolls.
+var labEl = document.getElementById('lab'), hintEl = document.getElementById('engageHint'), hintTimer = null;
+function labEngaged() { return labEl.classList.contains('engaged'); }
+function engageLab() { labEl.classList.add('engaged'); hintEl.classList.remove('show'); }
+function disengageLab() { labEl.classList.remove('engaged'); }
+// Ways out of the lab: Esc releases the wheel (the page scrolls again); the button returns to the story.
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && labEngaged()) { disengageLab(); showEngageHint(); }
+});
+document.getElementById('labExit').addEventListener('click', function() {
+  disengageLab();
+  if (typeof tour !== 'undefined' && tour.active) endTour();
+  window.scrollTo({ top: document.getElementById('story').offsetTop, behavior: 'smooth' });
+});
+function showEngageHint() { hintEl.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(function() { hintEl.classList.remove('show'); }, 1600); }
+labEl.addEventListener('mouseleave', disengageLab);
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(function(es) { if (es[0].intersectionRatio < 0.9) disengageLab(); }, { threshold: [0, 0.9, 1] }).observe(labEl);
+}
 glCanvas.addEventListener('wheel', function(e) {
+  if (!labEngaged() && !e.ctrlKey && !e.metaKey) { showEngageHint(); return; }
   e.preventDefault();
   var rect = glCanvas.getBoundingClientRect();
   var mx = e.clientX - rect.left, my = e.clientY - rect.top;
@@ -1044,6 +1099,7 @@ glCanvas.addEventListener('wheel', function(e) {
 }, { passive: false });
 
 glCanvas.addEventListener('mousedown', function(e) {
+  engageLab();
   isDragging = true;
   dragStartX = e.clientX; dragStartY = e.clientY;
   dragCX = state.centerX; dragCY = state.centerY;
@@ -1082,7 +1138,9 @@ window.addEventListener('mouseup', function() {
 var touchState = null;
 function touchMid(t, rect) { return { x: (t[0].clientX + t[1].clientX) / 2 - rect.left, y: (t[0].clientY + t[1].clientY) / 2 - rect.top }; }
 function touchDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+var tapStart = null;
 glCanvas.addEventListener('touchstart', function(e) {
+  if (!labEngaged()) { tapStart = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; return; }
   e.preventDefault();
   var rect = glCanvas.getBoundingClientRect(), t = e.touches;
   if (t.length === 1) {
@@ -1095,6 +1153,7 @@ glCanvas.addEventListener('touchstart', function(e) {
   }
 }, { passive: false });
 glCanvas.addEventListener('touchmove', function(e) {
+  if (!labEngaged()) return;
   e.preventDefault();
   if (!touchState) return;
   var rect = glCanvas.getBoundingClientRect(), minDim = Math.min(rect.width, rect.height), t = e.touches;
@@ -1115,6 +1174,13 @@ glCanvas.addEventListener('touchmove', function(e) {
   updateStats();
 }, { passive: false });
 glCanvas.addEventListener('touchend', function(e) {
+  if (!labEngaged()) {
+    var c = e.changedTouches[0];
+    if (tapStart && c && Math.hypot(c.clientX - tapStart.x, c.clientY - tapStart.y) < 10 && Date.now() - tapStart.t < 400) {
+      engageLab(); labEl.scrollIntoView({ block: 'start' });
+    }
+    tapStart = null; return;
+  }
   if (e.touches.length === 0) { touchState = null; pushStateToURL(); }
   else if (e.touches.length === 1) touchState = { mode: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, cx: state.centerX, cy: state.centerY };
 });
@@ -1442,6 +1508,9 @@ function tick() {
   drawOverlay();
 }
 
+// A link with explorer coordinates (?fractal=…&cx=…) lands straight in the lab.
+if (window.location.search.length > 1) requestAnimationFrame(function() { labEl.scrollIntoView({ block: 'start' }); });
+
 // Defer initial render to ensure layout is complete
 requestAnimationFrame(function() {
   resizeOverlay();
@@ -1604,6 +1673,8 @@ function tourFadeOutAmbient() {
   }, 23000);
 }
 
+window.FractalAmbient = { start: tourStartAmbient, duck: tourDuckAmbient, unduck: tourUnduckAmbient, fadeOut: tourFadeOutAmbient };
+
 // ============================================================
 // TOUR SYSTEM
 // ============================================================
@@ -1729,40 +1800,6 @@ function setTourView(cx, cy, zoom, iter) {
   scheduleHeightMapUpdate();
 }
 
-function createCaption(text) {
-  var existing = document.querySelector('.tour-caption');
-  if (existing) existing.remove();
-  var el = document.createElement('div');
-  el.className = 'tour-caption';
-  for (var i = 0; i < text.length; i++) {
-    var span = document.createElement('span');
-    span.className = 'tour-char';
-    span.textContent = text[i];
-    el.appendChild(span);
-  }
-  document.body.appendChild(el);
-  tour.captionEl = el;
-  return el;
-}
-
-function revealChars(elapsed, duration, totalChars) {
-  if (!tour.captionEl) return;
-  var chars = tour.captionEl.querySelectorAll('.tour-char');
-  var progress = elapsed / duration;
-  var revealed = Math.floor(progress * totalChars * 1.1);
-  for (var i = 0; i < chars.length; i++) {
-    chars[i].classList.toggle('revealed', i < revealed);
-  }
-  // If content overflows, hide older text to make room
-  var el = tour.captionEl;
-  if (el.scrollHeight > el.clientHeight) {
-    for (var i = 0; i < revealed; i++) {
-      if (el.scrollHeight <= el.clientHeight) break;
-      chars[i].style.display = 'none';
-    }
-  }
-}
-
 var progressEl = document.getElementById('tourProgress');
 tourChapters.forEach(function() {
   var pip = document.createElement('div');
@@ -1781,6 +1818,7 @@ function updatePips() {
 function startTour() {
   tour.active = true; tour.chapter = 0; tour.paused = false;
   document.body.classList.add('tour-active');
+  setTourBtn(true);
   playChapter(0);
 }
 
@@ -1790,7 +1828,6 @@ function playChapter(idx) {
   tour.chapterStartTime = performance.now();
   updatePips();
   var ch = tourChapters[idx];
-  createCaption(ch.caption);
   if (tourAudio) { tourAudio.pause(); tourAudio = null; }
   tourAudio = new Audio('audio/' + ch.id + '.mp3');
   tourAudio.play().catch(function(){});
@@ -1812,19 +1849,29 @@ function tourTick() {
     ch.actions[tour.actionIndex].fn();
     tour.actionIndex++;
   }
-  revealChars(tour.elapsed, ch.duration, ch.caption.length);
 }
 
 function endTour() {
   tour.active = false;
   document.body.classList.remove('tour-active');
   if (tourAudio) { tourAudio.pause(); tourAudio = null; }
-  var cap = document.querySelector('.tour-caption');
-  if (cap) cap.remove();
+  setTourBtn(false);
   tourFadeOutAmbient();
 }
 
-document.getElementById('tourBtn').addEventListener('click', function() { if (!tour.active) startTour(); });
+// No on-screen narration text: while the tour plays, the tour button becomes Stop (Esc also stops).
+function setTourBtn(on) {
+  var b = document.getElementById('tourBtn');
+  b.querySelector('.material-symbols-outlined').textContent = on ? 'stop' : 'auto_stories';
+  b.setAttribute('aria-label', on ? 'Stop the tour' : 'Start guided tour');
+  b.title = on ? 'Stop the tour (Esc)' : 'Narrated tour';
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && tour.active) endTour(); });
+document.getElementById('tourBtn').addEventListener('click', function() {
+  if (tour.active) { endTour(); return; }
+  labEl.scrollIntoView({ block: 'start' });
+  startTour();
+});
 document.getElementById('tourPauseBtn').addEventListener('click', function() {
   tour.paused = !tour.paused;
   if (tour.paused) {
@@ -1854,5 +1901,8 @@ tourChapters.forEach(function(ch) {
 });
 
 </script>
+<script src="scripts/narration.js"></script>
+<script src="engrave.js"></script>
+<script src="story.js"></script>
 </body>
 </html>
