@@ -249,7 +249,7 @@
   @keyframes hintFade { 0% { opacity: 0; } 12% { opacity: 0.5; } 70% { opacity: 0.5; } 100% { opacity: 0; } }
 
   /* ---- Tour ---- */
-  body.tour-active .tour-btn-fixed { opacity: 0 !important; pointer-events: none; }
+  body.tour-active .tour-btn-fixed { color: var(--text); }
   body.tour-active .stats, body.tour-active .bottom-bar,
   body.tour-active .palette-picker, body.tour-active .ambiance-btn,
   body.tour-active #juliaInset {
@@ -283,18 +283,7 @@
   .tour-pip.active { background: var(--primary); }
   .tour-pip.done { background: var(--secondary); }
 
-  .tour-caption {
-    position: fixed; top: 80px; left: 20px;
-    max-width: 220px; max-height: calc(100vh - 120px); overflow: hidden;
-    z-index: 35; text-align: left;
-    font-family: var(--font-display); font-size: 14px; font-weight: 400; font-style: italic;
-    line-height: 1.7; color: var(--text);
-    text-shadow: var(--shadow-strong);
-    pointer-events: none;
-  }
 
-  .tour-char { display: inline; opacity: 0; filter: blur(3px); transition: opacity 200ms ease-out, filter 280ms ease-out; }
-  .tour-char.revealed { opacity: 1; filter: blur(0); }
 
   /* ---- Designer credit ---- */
   .credit { font-family: var(--font-body); font-size: 10px; font-weight: 500; letter-spacing: 0.4px; color: var(--text-secondary); text-decoration: none; text-shadow: var(--shadow); margin-top: 2px; }
@@ -323,7 +312,6 @@
     .chip { height: 32px; font-size: 10px; padding: 0 10px; }
     .legend, .info-blurb, #puck3dContainer { display: none; }
     .site-footer { position: static; text-align: center; margin-top: 8px; opacity: 1; animation: none; }
-    .tour-caption { top: auto; bottom: 90px; left: 16px; right: 16px; max-width: none; max-height: 40vh; font-size: 16px; }
     .tour-progress { top: 128px; }
     #juliaInset { top: auto; bottom: 150px; right: 12px; width: 120px; height: 120px; }
   }
@@ -1802,40 +1790,6 @@ function setTourView(cx, cy, zoom, iter) {
   scheduleHeightMapUpdate();
 }
 
-function createCaption(text) {
-  var existing = document.querySelector('.tour-caption');
-  if (existing) existing.remove();
-  var el = document.createElement('div');
-  el.className = 'tour-caption';
-  for (var i = 0; i < text.length; i++) {
-    var span = document.createElement('span');
-    span.className = 'tour-char';
-    span.textContent = text[i];
-    el.appendChild(span);
-  }
-  document.body.appendChild(el);
-  tour.captionEl = el;
-  return el;
-}
-
-function revealChars(elapsed, duration, totalChars) {
-  if (!tour.captionEl) return;
-  var chars = tour.captionEl.querySelectorAll('.tour-char');
-  var progress = elapsed / duration;
-  var revealed = Math.floor(progress * totalChars * 1.1);
-  for (var i = 0; i < chars.length; i++) {
-    chars[i].classList.toggle('revealed', i < revealed);
-  }
-  // If content overflows, hide older text to make room
-  var el = tour.captionEl;
-  if (el.scrollHeight > el.clientHeight) {
-    for (var i = 0; i < revealed; i++) {
-      if (el.scrollHeight <= el.clientHeight) break;
-      chars[i].style.display = 'none';
-    }
-  }
-}
-
 var progressEl = document.getElementById('tourProgress');
 tourChapters.forEach(function() {
   var pip = document.createElement('div');
@@ -1854,6 +1808,7 @@ function updatePips() {
 function startTour() {
   tour.active = true; tour.chapter = 0; tour.paused = false;
   document.body.classList.add('tour-active');
+  setTourBtn(true);
   playChapter(0);
 }
 
@@ -1863,7 +1818,6 @@ function playChapter(idx) {
   tour.chapterStartTime = performance.now();
   updatePips();
   var ch = tourChapters[idx];
-  createCaption(ch.caption);
   if (tourAudio) { tourAudio.pause(); tourAudio = null; }
   tourAudio = new Audio('audio/' + ch.id + '.mp3');
   tourAudio.play().catch(function(){});
@@ -1885,20 +1839,26 @@ function tourTick() {
     ch.actions[tour.actionIndex].fn();
     tour.actionIndex++;
   }
-  revealChars(tour.elapsed, ch.duration, ch.caption.length);
 }
 
 function endTour() {
   tour.active = false;
   document.body.classList.remove('tour-active');
   if (tourAudio) { tourAudio.pause(); tourAudio = null; }
-  var cap = document.querySelector('.tour-caption');
-  if (cap) cap.remove();
+  setTourBtn(false);
   tourFadeOutAmbient();
 }
 
+// No on-screen narration text: while the tour plays, the tour button becomes Stop (Esc also stops).
+function setTourBtn(on) {
+  var b = document.getElementById('tourBtn');
+  b.querySelector('.material-symbols-outlined').textContent = on ? 'stop' : 'auto_stories';
+  b.setAttribute('aria-label', on ? 'Stop the tour' : 'Start guided tour');
+  b.title = on ? 'Stop the tour (Esc)' : 'Narrated tour';
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && tour.active) endTour(); });
 document.getElementById('tourBtn').addEventListener('click', function() {
-  if (tour.active) return;
+  if (tour.active) { endTour(); return; }
   labEl.scrollIntoView({ block: 'start' });
   startTour();
 });

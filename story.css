@@ -57,7 +57,7 @@ body { overflow: visible; height: auto; background: #000; }
 /* ---------- lab: the explorer, contained in its own full-height section ---------- */
 #lab { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #000; isolation: isolate; }
 #lab .viz, #lab .top-bar, #lab .bottom-bar, #lab .ambiance-btn, #lab .tour-btn-fixed, #lab .palette-picker,
-#lab .info-blurb, #lab #juliaInset, #lab #puck3dContainer, #lab .tour-controls, #lab .tour-progress, #lab .tour-caption {
+#lab .info-blurb, #lab #juliaInset, #lab #puck3dContainer, #lab .tour-controls, #lab .tour-progress {
   position: absolute;
 }
 #lab .header .lab-title { font-family: var(--serif); font-weight: 300; }
@@ -104,7 +104,6 @@ body.story-touring #lab .tour-btn-fixed { pointer-events: none; }
 #lab .ambiance-btn { left: var(--edge); bottom: 20px; }
 #lab .cap-btn, #lab .site-footer a { font-size: 10px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
 #lab .site-footer { right: var(--edge); bottom: 20px; }
-#lab .tour-caption { font-family: var(--font-display); font-style: normal; font-size: 18px; line-height: 1.45; left: var(--edge); max-width: 320px; }
 @media (max-width: 700px) {
   #lab .top-bar { padding: 52px 12px 10px; }
   #lab .top-bar::after { left: 12px; right: 12px; }
@@ -131,3 +130,7 @@ body.in-lab #siteHud { color: var(--text); text-shadow: var(--shadow); }
   #lab .palette-picker { top: 56px; right: 14px; }
   #lab .ambiance-btn { top: 62px; left: 56px; }
 }
+
+/* while the lab tour plays, its button reads "Stop tour" (no on-screen narration text) */
+body.tour-active #lab .tour-btn-fixed { width: auto; padding: 0 12px 0 8px; display: flex; gap: 6px; align-items: center; }
+body.tour-active #lab .tour-btn-fixed::after { content: 'Stop tour'; font: 500 11px/1 var(--mono, 'Geist Mono', monospace); letter-spacing: .08em; text-transform: uppercase; }
