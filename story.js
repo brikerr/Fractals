@@ -235,12 +235,13 @@
     // (past ~16x), lifts back to paper on the way up, and the last stretch of
     // the spine drops steeply into the lab's black.
     if (t >= 0.56 && t < 0.77) dark = cl((zoomLog - 1.2) / 2.4, 0, 1);
+    // (spine: diagram complete by t=0.94, held on paper until 0.955, then dark)
     if (t > 0.955) dark = Math.max(dark, ease(seg(t, 0.955, 1)));
     // julia split, then the spine
     var narrow = W < 700;
-    var js = ease(seg(t, 0.77, 0.80)) * (1 - ease(seg(t, 0.90, 0.93)));
+    var js = ease(seg(t, 0.77, 0.80)) * (1 - ease(seg(t, 0.90, 0.9133)));
     if (js > 0) v = narrow ? { cx: O.cx, cy: -js * H * 0.2 * O.s * 1.6, s: O.s * (1 + 0.6 * js) } : { cx: O.cx + js * W * 0.24 * O.s * (1 + 0.6 * js), cy: 0, s: O.s * (1 + 0.6 * js) };
-    var sp = ease(seg(t, 0.90, 0.93));
+    var sp = ease(seg(t, 0.90, 0.9133));
     if (sp > 0) {
       var ss = Math.max(2.25 / (W * (narrow ? 0.86 : 0.56)), 1.15 / (H * 0.36));
       var sv = { cx: -0.875, cy: -H * 0.08 * ss, s: ss };
@@ -338,8 +339,8 @@
     }
     if (!gpu && window.FractalEngrave) window.FractalEngrave.hide();
     // 6. the julia twin
-    if (t >= 0.77 && t < 0.93) {
-      var a5 = seg(t, 0.78, 0.81) * (1 - seg(t, 0.90, 0.92));
+    if (t >= 0.77 && t < 0.9133) {
+      var a5 = seg(t, 0.78, 0.81) * (1 - seg(t, 0.90, 0.9089));
       paint(field(v, 256, null, q), { dark: dark, step: 1, lineA: 0.3, fillA: 0.1 });
       var p5 = seg(t, 0.80, 0.895) * (JPATH.length - 1), pi = Math.min(Math.floor(p5), JPATH.length - 2), pf = ease(p5 - pi);
       var c = [JPATH[pi][0] + (JPATH[pi + 1][0] - JPATH[pi][0]) * pf, JPATH[pi][1] + (JPATH[pi + 1][1] - JPATH[pi][1]) * pf];
@@ -364,10 +365,13 @@
     }
     // 7. the spine: where z settles for each real c, aligned under the set
     if (t >= 0.90) {
-      var a6 = seg(t, 0.92, 0.95), axis = Y(v, 0);
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, axis + (1 - sp) * H); ctx.clip();
+      // the diagram draws fully on paper; only after it is complete does the page go dark,
+      // the diagram fades and the whole set returns, glowing, as the lab arrives
+      var out = ease(seg(t, 0.955, 0.99));
+      var a6 = seg(t, 0.9089, 0.9222) * (1 - out), axis = Y(v, 0);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, axis + (1 - sp + out) * H); ctx.clip();
       paint(field(v, 256, null, q), { dark: dark, step: 1, lineA: 0.3, fillA: 0.1 }); ctx.restore();
-      var top = axis + 24, bot = H - (narrow ? 250 : 120), rev = seg(t, 0.93, 0.99), cmin = 0.25 - 2.25 * rev;
+      var top = axis + 24, bot = H - (narrow ? 250 : 120), rev = seg(t, 0.9133, 0.94), cmin = 0.25 - 2.25 * rev;
       ctx.save(); ctx.globalAlpha = a6; ctx.fillStyle = rgb(bg); ctx.fillRect(X(v, -2), top, X(v, 0.25) - X(v, -2), bot - top);
       ctx.fillStyle = rgb(fg, 0.6);
       var colStep = full ? 0.5 : 1;
@@ -401,8 +405,13 @@
   // ---------- scroll ----------
   function progress() {
     var r = root.getBoundingClientRect(), span = root.offsetHeight - window.innerHeight;
-    return span > 0 ? cl(-r.top / span, 0, 1) : 0;
+    return span > 0 ? toT(cl(-r.top / span, 0, 1)) : 0;
   }
+  // Scroll fraction p -> story time t. The first 80% of the scroll covers t 0..0.9;
+  // the last 20% is the spine, so the diagram can finish on paper before it darkens.
+  var PK = 0.8;
+  function toT(p) { return p < PK ? p / PK * 0.9 : 0.9 + (p - PK) / (1 - PK) * 0.1; }
+  function toP(t) { return t < 0.9 ? t / 0.9 * PK : PK + (t - 0.9) / 0.1 * (1 - PK); }
   var raf = 0, idle = 0, visible = true, inLab = false;
   // The header stays put; once the lab fills most of the screen it speaks for the lab.
   var labSec = document.getElementById('lab');
@@ -449,7 +458,7 @@
   var tour = { on: false, i: 0, audio: null, start: 0, dur: 0, raf: 0 };
   function scrollToT(t) {
     var span = root.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: root.offsetTop + t * span, behavior: 'instant' });
+    window.scrollTo({ top: root.offsetTop + toP(t) * span, behavior: 'instant' });
   }
   function ambientApi(fn) { try { if (window.FractalAmbient && window.FractalAmbient[fn]) window.FractalAmbient[fn](); } catch (e) {} }
   function playChapter(i) {

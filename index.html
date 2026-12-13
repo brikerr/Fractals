@@ -361,6 +361,7 @@
 <!-- ============ LAB: the full explorer ============ -->
 <section id="lab" aria-label="The lab: explore the fractals yourself">
 <div class="engage-hint" id="engageHint">Click the set to explore · then scroll to zoom</div>
+<button class="lab-exit" id="labExit" type="button" title="Back to the start of the story">↑ Back to the story</button>
 <!-- Full-viewport fractal layer -->
 <div class="viz" id="vizContainer">
   <canvas id="cpuCanvas"></canvas>
@@ -1061,6 +1062,15 @@ var labEl = document.getElementById('lab'), hintEl = document.getElementById('en
 function labEngaged() { return labEl.classList.contains('engaged'); }
 function engageLab() { labEl.classList.add('engaged'); hintEl.classList.remove('show'); }
 function disengageLab() { labEl.classList.remove('engaged'); }
+// Ways out of the lab: Esc releases the wheel (the page scrolls again); the button returns to the story.
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && labEngaged()) { disengageLab(); showEngageHint(); }
+});
+document.getElementById('labExit').addEventListener('click', function() {
+  disengageLab();
+  if (typeof tour !== 'undefined' && tour.active) endTour();
+  window.scrollTo({ top: document.getElementById('story').offsetTop, behavior: 'smooth' });
+});
 function showEngageHint() { hintEl.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(function() { hintEl.classList.remove('show'); }, 1600); }
 labEl.addEventListener('mouseleave', disengageLab);
 if ('IntersectionObserver' in window) {

@@ -10,7 +10,7 @@ html { background: var(--paper); }
 body { overflow: visible; height: auto; background: #000; }
 
 /* ---------- story ---------- */
-#story { position: relative; height: 900vh; background: var(--story-bg); color: var(--ink); }
+#story { position: relative; height: 1000vh; background: var(--story-bg); color: var(--ink); }
 .story-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 #storyCanvas, #storyGL { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #storyGL { opacity: 0; pointer-events: none; transition: opacity .25s linear; }
@@ -134,3 +134,10 @@ body.in-lab #siteHud { color: var(--text); text-shadow: var(--shadow); }
 /* while the lab tour plays, its button reads "Stop tour" (no on-screen narration text) */
 body.tour-active #lab .tour-btn-fixed { width: auto; padding: 0 12px 0 8px; display: flex; gap: 6px; align-items: center; }
 body.tour-active #lab .tour-btn-fixed::after { content: 'Stop tour'; font: 500 11px/1 var(--mono, 'Geist Mono', monospace); letter-spacing: .08em; text-transform: uppercase; }
+
+/* way out of the lab */
+#lab .lab-exit { position: absolute; z-index: 52; top: 56px; left: calc(var(--edge) + 44px); bottom: auto; transform: none; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: rgba(0,0,0,.35); color: var(--text-secondary); font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: color .2s, border-color .2s; }
+#lab .lab-exit:hover, #lab .lab-exit:focus-visible { color: var(--text); border-color: var(--border-hover); }
+body.tour-active #lab .lab-exit { display: none; }
+#lab.engaged .lab-exit::after { content: '· Esc'; margin-left: 6px; opacity: .6; }
+@media (max-width: 700px) { #lab .lab-exit { top: auto; bottom: 150px; left: 12px; } }
