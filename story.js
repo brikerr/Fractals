@@ -13,6 +13,7 @@
   var cv = document.getElementById('storyCanvas'), ctx = cv.getContext('2d');
   var ui = {
     root: document.getElementById('storyUI'),
+    hud: document.getElementById('siteHud'),
     chap: document.getElementById('storyChap'),
     counter: document.getElementById('storyCounter'),
     prog: document.getElementById('storyProg'),
@@ -246,6 +247,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = rgb(bg); ctx.fillRect(0, 0, W, H);
     ui.root.style.color = rgb(lineOf(dark));
+    if (!inLab) ui.hud.style.color = rgb(lineOf(dark));
     ui.root.style.setProperty('--story-bg', rgb(bg));
     root.style.setProperty('--story-bg', rgb(bg));
     grid(v, (t < 0.56 ? seg(t, 0.03, 0.1) : 1 - seg(t, 0.56, 0.6)) * (1 - sp * 0.6) + sp * 0.35, dark);
@@ -383,9 +385,11 @@
       counter = 'δ = 4.6692…'; st = [['Period doubling', '2 → 4 → 8 → ∞'], ['Feigenbaum δ', '4.6692…'], ['Onset of chaos', 'c ≈ −1.4012']];
     }
 
-    ui.chap.textContent = ch === 0 && t < 0.04 ? 'Fractals & Chaos' : CH[ch].name;
-    ui.counter.textContent = counter;
-    ui.prog.style.width = (t * 100).toFixed(2) + '%';
+    if (!inLab) {
+      ui.chap.textContent = ch === 0 && t < 0.04 ? 'Fractals & Chaos' : CH[ch].name;
+      ui.counter.textContent = counter;
+      ui.prog.style.width = (t * 100).toFixed(2) + '%';
+    }
     if (ui.cap.textContent !== CH[ch].cap) ui.cap.textContent = CH[ch].cap;
     stats(st);
   }
@@ -395,7 +399,22 @@
     var r = root.getBoundingClientRect(), span = root.offsetHeight - window.innerHeight;
     return span > 0 ? cl(-r.top / span, 0, 1) : 0;
   }
-  var raf = 0, idle = 0, visible = true;
+  var raf = 0, idle = 0, visible = true, inLab = false;
+  // The header stays put; once the lab fills most of the screen it speaks for the lab.
+  var labSec = document.getElementById('lab');
+  function checkLab() {
+    if (!labSec) return;
+    var r = labSec.getBoundingClientRect(), now = r.top < window.innerHeight * 0.45;
+    if (now === inLab) return;
+    inLab = now; document.body.classList.toggle('in-lab', inLab);
+    if (inLab) {
+      ui.hud.style.color = '';
+      ui.chap.textContent = 'The lab';
+      var z = document.getElementById('statZoom'); ui.counter.textContent = 'zoom ' + (z ? z.textContent : '');
+      ui.prog.style.width = '100%';
+    } else { last = -1; draw(false); }
+  }
+  window.addEventListener('scroll', checkLab, { passive: true });
   function onScroll() {
     T = progress();
     cancelAnimationFrame(raf);
@@ -481,7 +500,7 @@
     chapters: CH, scrollToT: scrollToT, startTour: startTour, stopTour: stopTour
   };
   function boot() {
-    resize(); T = progress(); draw(true);
+    resize(); T = progress(); draw(true); checkLab();
     requestAnimationFrame(ambient);
     // warm the overview field while the reader is still on the title
     var warm = function () { field(overview(), 200, null, 1); field(overview(), 200, null, 2); };

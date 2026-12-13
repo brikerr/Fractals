@@ -114,3 +114,20 @@ body.story-touring #lab .tour-btn-fixed { pointer-events: none; }
   #lab .btn-group, #lab .chip { height: 36px; }
   #lab .gbtn { padding: 0 10px; }
 }
+
+/* one slim header, fixed for the whole page (story and lab) */
+#siteHud { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 60; pointer-events: none; color: var(--ink); font-family: var(--mono); transition: color .4s; }
+#siteHud a { pointer-events: auto; }
+body.in-lab #siteHud { color: var(--text); text-shadow: var(--shadow); }
+#lab .lab-title-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#lab .top-bar { padding: 58px var(--edge) 0; }
+#lab .top-bar::after { display: none; }
+#lab .stats { margin-top: 0; }
+#lab .tour-btn-fixed { top: 54px; }
+#lab .palette-picker { top: 54px; }
+@media (max-width: 700px) {
+  #lab .top-bar { padding: 92px 12px 0; }
+  #lab .tour-btn-fixed { top: 50px; left: 10px; }
+  #lab .palette-picker { top: 56px; right: 14px; }
+  #lab .ambiance-btn { top: 62px; left: 56px; }
+}
